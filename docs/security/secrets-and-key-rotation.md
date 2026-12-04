@@ -4,7 +4,7 @@
 
 `.env.example` is the canonical list of environment variable names. Every credential stored in it is an explicit local-development fixture and must never be reused outside local development.
 
-The production deploy workflow defines a corresponding `CI_<NAME>` value for every key in `.env.example`. `scripts/render-deploy-env.sh` refuses to render the file when any contract variable is missing, writes it atomically with mode `0600`, and never prints values. Every value is double-quoted using Docker Compose-compatible escaping for backslashes, quotes, and dollar signs, so spaces, `#`, `$`, quotes, and backslashes survive parsing unchanged. `scripts/validate-deploy-env.sh` decodes the same format and validates the rendered file before it is copied to the server.
+The production deploy workflow defines a corresponding `CI_<NAME>` value for every key in `.env.example`. `scripts/render-deploy-env.sh` refuses to render the file when any contract variable is missing, writes it atomically with mode `0600`, and never prints values. Every value is single-quoted, which Docker Compose reads literally: `$` is not interpolated and backslashes and double quotes are kept as is. Only an embedded single quote is escaped. Values with newlines or NUL are rejected. `scripts/validate-deploy-env.sh` decodes the same format and validates the rendered file before it is copied to the server.
 
 The validator also enforces value-level consistency:
 
@@ -27,8 +27,8 @@ Application secrets and their Viper paths:
 | `CRYPTO_AES_KEY` | `crypto.aes_key` | Required; canonical base64, exactly 32 bytes; tracked source and decoded-material fingerprints rejected |
 | `CRYPTO_HMAC_KEY` | `crypto.hmac_key` | Required; canonical base64, at least 32 bytes; tracked source and decoded-material fingerprints rejected |
 | `SMTP_PASSWORD` | `smtp.password` | Required; placeholders/dev fixture rejected |
-| `YANDEX_CLIENT_SECRET` | `yandex.client_secret` | Optional until OAuth is enabled; placeholders rejected when set |
-| `OPENAI_API_KEY` | `openai.api_key` | Optional until the integration is enabled; placeholders rejected when set |
+| `YANDEX_CLIENT_SECRET` | `yandex.client_secret` | Optional for the application (Yandex routes are disabled without it), but required by the deploy validator together with `YANDEX_CLIENT_ID` and `YANDEX_REDIRECT_URL`; placeholders rejected |
+| `OPENAI_API_KEY` | `openai.api_key` | Not used by the code; may be empty; placeholders rejected when set |
 
 Compose-only secrets are `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, and `GRAFANA_ADMIN_PASSWORD`. CI-only credentials such as `DEPLOY_KEY` and `GITHUB_TOKEN` are not rendered into the application `.env`.
 

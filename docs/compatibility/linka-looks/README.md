@@ -54,26 +54,11 @@ docs/compatibility/linka-looks/run-checks.sh \
   /path/to/linka.looks-electron/src/common/interfaces/ConfigFile.ts
 ```
 
-## Follow-up implementation issue and N5 closure
+## 4. Проверить конвертер looks-3
 
-The complete issue body is in [FOLLOW-UP-ISSUE.md](FOLLOW-UP-ISSUE.md). The connected ChatGPT GitHub
-integration returned HTTP 403 `Resource not accessible by integration` for both issue creation and
-comments, so it cannot perform the repository write itself.
-
-From any developer environment authenticated with GitHub Issues write access, the remaining external
-closure action is one command:
-
-```bash
-docs/compatibility/linka-looks/publish-follow-up-and-close-n5.sh
-```
-
-The script is idempotent with respect to the follow-up title: it reuses an existing matching issue,
-otherwise creates it from `FOLLOW-UP-ISSUE.md`, best-effort applies `archive`/`pack` labels and the
-assignee, comments the resulting issue number on #110, and closes #110 as completed.
-
-## 3. Проверить конвертер looks-3
-
-Собрать архив в формате Linka Looks через реальный обработчик экспорта:
+Собрать архив в формате Linka Looks через реальный обработчик экспорта. Файл
+`testdata/backend-looks3-export.linka` в репозиторий не закоммичен, его создаёт
+эта команда:
 
 ```bash
 UPDATE_LINKA_LOOKS_FIXTURE=1 go test ./internal/pack \

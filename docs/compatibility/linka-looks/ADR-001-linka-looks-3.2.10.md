@@ -18,7 +18,7 @@
 - [x] Exact official Linka Looks `ConfigFile.ts` parser/model source was hash-verified and executed.
 - [x] Open/order/media/Cyrillic and save round-trip loss are recorded.
 - [x] ADR + field conversion/loss matrix are recorded.
-- [ ] Separate implementation issue exists in GitHub — **blocked by integration HTTP 403. Run `docs/compatibility/linka-looks/publish-follow-up-and-close-n5.sh` from an authenticated developer environment; it creates/reuses the follow-up issue, links it from #110 and closes #110.**
+- [x] Linka Looks 3.0 converter implemented: `GET /api/v1/packs/{id}/export?format=looks-3` and share-by-email.
 
 ## Decision
 
@@ -146,14 +146,8 @@ PNG и WAV плюс `matching` из двух пар. Архив собран ч�
 | `answers[].is_correct=false` | no field needed | Omit `answer`; only true answers are marked. |
 | `pairs[].left_id/right_id` | one `matchId` per card | Requires grouping/reordering into top/bottom lanes; not every arbitrary pair graph is representable losslessly. |
 
-## Required follow-up
+## Follow-up status
 
-A separate implementation issue for a versioned Linka Looks 3.0 converter/export mode is required. Its complete body is stored in `FOLLOW-UP-ISSUE.md`; it uses this fixture as the golden compatibility test and explicitly rejects or defines degradation for backend task types that Linka Looks cannot represent losslessly.
+The Linka Looks 3.0 converter is implemented (`pkg/linka/looks.go`) and covered by `internal/pack/linka_looks_export_test.go`.
 
-Creation was attempted through the connected GitHub integration on 2026-08-13, but GitHub returned HTTP 403 `Resource not accessible by integration`. The integration currently lacks Issues write permission for `Linka-masterskaya/zip-backend`, so **#110 must not be closed until that issue is actually created** by an account/integration with write access.
-
-Suggested estimate:
-
-- export converter + route/content negotiation + fixture tests: **12–16 h**;
-- if true Looks-save → backend-import round-trip is required, add a Looks 3.0 import converter: **+8 h**;
-- product decisions for `multi_choice`, `categories`, `sequence`, and non-representable matching graphs are prerequisites to claiming lossless support.
+`multi_choice`, `categories` and `sequence` are not converted and are rejected with 409. The customer decided to keep it that way until Linka Looks supports these task types natively; the expected behaviour of each type is described in separate issues for the Linka Looks developers.

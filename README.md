@@ -1,3 +1,25 @@
+# Linka — бэкенд
+
+API для редактора наборов Линки: аккаунты специалистов, ученики, наборы и
+папки, медиа, озвучка, банк картинок, экспорт и отправка наборов в Linka Looks.
+
+- Архитектура: [docs/architecture.md](docs/architecture.md)
+- Локальный запуск и разработка: [docs/development.md](docs/development.md)
+- Деплой: [docs/ops/deploy.md](docs/ops/deploy.md)
+- Настройки: [docs/configuration.md](docs/configuration.md)
+- Известные ограничения: [docs/limitations.md](docs/limitations.md)
+- Передача проекта: [docs/handover.md](docs/handover.md)
+- API: [docs/api/openapi.yaml](docs/api/openapi.yaml)
+
+Быстрый старт:
+
+```bash
+cp .env.example .env
+make run-local
+```
+
+---
+
 ## Миграции БД
 
 Goose определяет миграцию по числовому префиксу имени файла и по умолчанию
@@ -15,9 +37,8 @@ Goose определяет миграцию по числовому префик
 bash scripts/check-migration-order.sh
 ```
 
-Дважды — в июле (AB-40 и AB-43) и в августе (AB-51 и AB-23) — параллельные ветки
-добавили миграции с пересекающимися timestamp'ами, и деплой падал с
-`found N missing migrations`.
+Без этой проверки параллельные ветки уже дважды добавляли миграции с
+пересекающимися timestamp'ами, и деплой падал с `found N missing migrations`.
 
 Уже смерженные расхождения применяются: `migrations.Run` вызывает goose с
 `WithAllowMissing`, поэтому пропущенная версия накатывается, а не блокирует
@@ -64,7 +85,9 @@ ttsapi:
   service_url: "https://tts.linka.su"
   mime_type: "audio/mpeg"
   timeout: 30s
-  rate_limit: 30
+  rate_limit: 120
+  max_concurrent: 10
+  voice_ttl: 24h
   max_text_len: 5000
   max_body_size: 65536
 
@@ -80,7 +103,12 @@ cron:
     reaper_limit: 1000
 ```
 
-`TTSAPI_SERVICE_URL` — единственная переменная окружения, остальное в `config.prod.yml`.
+Адрес сервиса задаётся переменной `TTSAPI_SERVICE_URL`. Остальные ключи тоже
+можно переопределить переменными (`TTSAPI_TIMEOUT`, `TTSAPI_RATE_LIMIT` и т. д.),
+правило описано в [docs/configuration.md](docs/configuration.md).
+
+Задачи на озвучку идут через NATS, поэтому NATS обязателен: без него сервер не
+стартует.
 
 ### Таблицы
 

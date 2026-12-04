@@ -3,6 +3,7 @@
 The local adapter implements the same `picturebank.Source` contract as the external Pictures Bank:
 
 - `GET /api/v1/pictures/categories`
+- `GET /api/v1/pictures/category/{categoryId}/list`
 - `GET /api/v1/pictures/search?query=...`
 - `GET /api/v1/pictures/{id}/content`
 - `POST /api/v1/pictures/{id}/import`
@@ -71,6 +72,25 @@ go run ./cmd/picturebank-seed delete \
 After deletion, the existing content proxy returns the same HTTP 200 deleted-picture placeholder behavior used for a picture removed from the external bank. Existing pack configs therefore do not need migration.
 
 The delete command refuses metadata that points outside `system/pictures-bank/`.
+
+## Seeding on the production server
+
+The `picturebank-seed` binary is included in the production image, but the image is distroless (no shell), so the image file has to be bind-mounted into a one-off container. The tool loads the full application config, so it needs the same `.env` as the server:
+
+```bash
+cd ~/zip-backend
+docker compose -f docker-compose.server.yaml run --rm \
+  -v "$PWD/seed:/seed:ro" \
+  --entrypoint ./picturebank-seed zip-backend add \
+  -config config/config.prod.yml \
+  -file /seed/cat.png \
+  -category "Животные" \
+  -title "Кот"
+```
+
+## External bank
+
+With `local_bank: false` the backend uses the external Pictures Bank at `pictures_bank.url`. The URL must be absolute and use `https`. `config/config.prod.yml` leaves it empty, so production must set `PICTURES_BANK_URL`.
 
 ## PostgreSQL schema
 
